@@ -22,6 +22,8 @@ Use `python -m pip`, not a bare `pip`, so it installs into the interpreter you j
 
 ## 3. Connect their assistants
 
+If the person wants a private GitHub library, use the create or connect flow in [docs/GITHUB_LIBRARY.md](docs/GITHUB_LIBRARY.md). Show the selected collections before the first upload. On a second machine use the existing private repository. Install the application as a package on both machines.
+
 ```
 <python> -m waykit.cli setup --yes
 ```

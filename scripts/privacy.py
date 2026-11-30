@@ -14,7 +14,7 @@ def require_shareable(path, home):
         relative = candidate.relative_to(root)
     except ValueError:
         return candidate
-    protected = {'identity.json', 'identity-legacy.json', 'server.json', 'share-link.json',
+    protected = {'.git', '.github-library', 'identity.json', 'identity-legacy.json', 'server.json', 'share-link.json',
                  'cookies.txt', 'cookies.json', '.env'}
     require(not any(part.lower() in protected or part.lower().startswith(('identity-', '.env.', 'credentials'))
                     for part in relative.parts), 'WayKit credentials cannot be read, captured or exported as knowledge')

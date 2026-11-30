@@ -14,6 +14,9 @@ Sharing & Maintenance:
     waykit diff NAME        see what changed between two saved versions of a collection
 
 Portability & Teams:
+    waykit library create OWNER/REPO  create a private GitHub library (select with --collection NAME)
+    waykit library connect OWNER/REPO use that library on another computer
+    waykit library sync              check for updates or retry pending changes
     waykit pack NAME        export a collection into one shareable playbook file (.waykit / .lectic)
     waykit install TARGET   add a playbook to your AI (from a link, file, or name)
     waykit inbox [--process] [--watch] view, sort, or watch dropped links and files
@@ -270,6 +273,33 @@ def offer_identity(interactive):
 def setup(argv):
     interactive = sys.stdin.isatty() and '--yes' not in argv
     print('Connecting WayKit to the AI assistants on your computer.\n')
+    from home import local_home, storage_root
+    from github_library import command
+    mode = next((flag for flag in ('--create-library', '--connect-library') if flag in argv), None)
+    if mode:
+        action = 'create' if mode == '--create-library' else 'connect'
+        args = [a for a in argv if a not in (mode, '--yes')]
+        if action == 'create' and '--yes' in argv:
+            args.append('--yes')
+        if command(local_home(), [action, *args]): return 1
+    elif interactive and storage_root() == local_home():
+        choice = input('Library: [L]ocal, [C]reate private GitHub library, or [E]xisting GitHub library? [L] ').strip().lower()
+        if choice in ('c', 'e'):
+            args = ['create' if choice == 'c' else 'connect', input('GitHub owner/repository: ').strip()]
+            if choice == 'c':
+                from collection_store import Library
+                entries = Library('.', home=local_home()).index['collections']
+                for number, entry in enumerate(entries, 1):
+                    print(f"  {number}. {entry['name']}")
+                if entries:
+                    selection = input('Include which collections? Enter numbers separated by commas, all, or press Enter for none: ').strip()
+                    chosen = range(1, len(entries) + 1) if selection.lower() == 'all' else [
+                        int(number.strip()) for number in selection.split(',') if number.strip()]
+                    for number in chosen:
+                        if number < 1 or number > len(entries):
+                            raise ValueError('Unknown collection number')
+                        args.extend(['--collection', entries[number - 1]['name']])
+            if command(local_home(), args): return 1
     ok, home = verify_server()
     if not ok:
         print('  The WayKit service did not start correctly. Run `waykit status` for details.'); return 1
@@ -305,6 +335,10 @@ def status(argv):
     info = describe(Path.cwd())
     print(f'Python      {sys.version.split()[0]}  ({sys.executable})')
     print(f'Knowledge   {info["home"]}  [{info["mode"]}]')
+    from github_library import sync
+    library_sync = sync(Path(info['home']))
+    if library_sync:
+        print('GitHub      ' + json.dumps(library_sync, ensure_ascii=False))
     try:
         from inbox import ensure_inbox_folder, scan_inbox
         inbox_info = scan_inbox(Path.cwd())
@@ -1122,10 +1156,22 @@ def main(argv=None):
                 'search': search, 'inspect': inspect_cmd, 'explain': explain_cmd, 'context': context_cmd, 'inbox': inbox_cmd, 'watch': watch_cmd,
                 'backup': backup, 'push': push, 'pull': pull, 'restore': restore,
                 'status': status, 'serve': serve, 'cloud': cloud, 'ec': ec}
+    from home import local_home, storage_root
+    from github_library import command as library_command, sync
+    handlers['library'] = lambda args: library_command(local_home(), args)
     if command in {'-h', '--help', 'help'} or command not in handlers:
         print(__doc__.strip()); return 0 if command in {'-h', '--help', 'help'} else 2
     try:
-        return handlers[command](argv[1:])
+        managed = command in {'start', 'prepare', 'refresh', 'install', 'update', 'inbox', 'pull', 'restore', 'ec', 'try',
+                              'context', 'inspect', 'explain', 'pack', 'backup', 'verify', 'diff', 'share-artifact'}
+        if managed:
+            sync(storage_root())
+        result = handlers[command](argv[1:])
+        if managed:
+            state = sync(storage_root())
+            if state:
+                print('GitHub library: ' + json.dumps(state, ensure_ascii=False))
+        return result
     except ModuleNotFoundError as exc:
         package = exc.name or 'a required package'
         print(f'WayKit needs the Python package `{package}` to run this command.')

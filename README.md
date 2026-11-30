@@ -1,5 +1,7 @@
 # WayKit
 
+**Personal GitHub libraries.** Install WayKit on each computer and ask your assistant to create or connect your private library. One repository holds your selected collections across projects and devices. [Setup and sync](docs/GITHUB_LIBRARY.md).
+
 *Turn material you trust into reusable expertise for your AI assistant.*
 
 > **Note:** WayKit was previously known as Lectic. Legacy commands (`lectic`), pack formats (`.lectic`), and storage paths (`.lectic`) remain fully supported.

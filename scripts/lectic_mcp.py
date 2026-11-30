@@ -263,8 +263,17 @@ class Server:
         require(isinstance(args, dict), 'Tool arguments must be an object')
         try:
             from store import LocalStore
-            with LocalStore(storage_root(self.resolve_project(args.get('project')))).transaction('knowledge', reentrant=True):
+            from github_library import last_sync, sync
+            root = storage_root(self.resolve_project(args.get('project')))
+            with LocalStore(root).transaction('knowledge', reentrant=True):
+                before = last_sync(root) if tool_basename == 'home' else sync(root)
                 value = handler(**args)
+                if before and isinstance(value, dict):
+                    state = (before if tool_basename in ('home', 'context', 'library', 'explain', 'knowledge', 'verify')
+                             else sync(root))
+                    value['github_library'] = state
+                    if state['status'] in ('pending', 'conflict'):
+                        value['sync_notice'] = 'Using the local copy. GitHub sync ' + state['status'] + ': ' + state['detail']
             text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
             return {'content': [{'type': 'text', 'text': text}], 'isError': False}
         except (Invalid, ValueError, OSError, KeyError, TypeError) as exc:

@@ -1,0 +1,33 @@
+# Your private GitHub library
+
+Install WayKit on each computer. Each person can create a private GitHub repository for their knowledge. The same repository holds many collections. The WayKit application updates separately. For this option, both Git and the GitHub CLI must be installed and the GitHub CLI must be signed in to an account with write access. Local-only setup remains available.
+
+On the first computer, tell your assistant which existing collections to include:
+
+> Create a private GitHub library for me. Include my speaking and trading collections. Show me the selection before uploading it.
+
+On another computer:
+
+> Connect WayKit to my existing private GitHub library, OWNER/waykit-library. Show me which collections you found.
+
+Restart an already-open assistant once after setup. The local WayKit connector then uses the selected library across projects. Hosted chat providers need their own connection to a running WayKit service.
+
+## Setup for assistants
+
+Use a WayKit build that includes the `library` command. Interactive `waykit setup` offers local, create, and connect choices. The equivalent explicit commands are:
+
+```text
+python -m waykit.cli setup --create-library OWNER/waykit-library --collection "Collection A" --collection "Collection B"
+python -m waykit.cli setup --connect-library OWNER/waykit-library --yes
+python -m waykit.cli library sync
+```
+
+Create previews the collection names and portable file count before upload. Use `--yes` only with an authorized selection. Omitting every selection creates an empty library. Selected collections include saved source material and builds. Exports belonging to their builds and captures whose memberships are entirely within the selection travel with them. Shared captures involving an unselected collection stay behind. The original local library is preserved. To switch back, use `waykit library use-local`. Connecting the same repository again reactivates it.
+
+## Working on two devices
+
+Local assistant requests refresh the working copy before using it. Saves checkpoint local changes and push them to the private repository. Work on a disconnected device stays local and is retried on a later request or explicit sync. Sync runs during WayKit operations; there is no background daemon. The home lookup displays the last known sync state. A private repository is checked before remote access. People sharing a single pack receive an exported pack separately.
+
+If both histories advance independently, WayKit reports a conflict and preserves the local commit and incoming Git revision. An assistant can compare local `HEAD` with `refs/waykit/incoming` in the reported knowledge folder, merge the changes with the user, then run sync. Pushes always require a fast-forward. After reconciliation, other devices can pull the result.
+
+The GitHub repository contains portable library data. Credentials, runtime locks, machine preferences, project sessions, and the original unselected collections stay local. Normal GitHub repository and file size limits apply.
