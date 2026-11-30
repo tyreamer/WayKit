@@ -14,7 +14,6 @@ Authorization is strictly scoped to the verified account's private home.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -342,7 +341,7 @@ class CloudLibrary:
                 folder, col_data = self.library.archive(adopt=staging_run, name=target_name)
 
         # Inspect relationships across collections
-        graph = knowledge_graph(self.home)
+        graph = knowledge_graph(self.home, home=self.home)
         active_col_id = col_data['collection_id']
         inferred_rels = [r for r in graph['relationships'] if active_col_id in {r['from'], r['to']}]
 
@@ -380,78 +379,19 @@ class CloudLibrary:
         
         Supports 'infer', 'link', 'unlink', and 'explain'.
         """
-        graph = knowledge_graph(self.home)
-
-        if action == 'explain' and source_collection:
-            self._require_authorized_collection(source_collection)
-            return explain_collection(self.home, source_collection)
-
-        if action == 'link':
-            require(source_collection and target_collection and relationship,
-                    'source_collection, target_collection, and relationship type are required')
-            folder_src, data_src = self._require_authorized_collection(source_collection)
-            folder_tgt, data_tgt = self._require_authorized_collection(target_collection)
-
-            valid_kinds = {"related_to", "specializes", "part_of", "useful_with", "derived_from",
-                           "supersedes", "contradicts", "personal_preference_relevant_to", "learned_from"}
-            require(relationship in valid_kinds, f"Invalid relationship kind. Must be one of: {sorted(valid_kinds)}")
-
-            custom_file = self.home / 'custom_relationships.json'
-            custom = read(custom_file) if custom_file.is_file() else {'relationships': []}
-
-            new_rel = {
-                'from': data_src['collection_id'],
-                'to': data_tgt['collection_id'],
-                'kind': relationship,
-                'reason': reason or f"User connected {data_src['name']} to {data_tgt['name']}",
-                'shared_topics': sorted(set(tokens(data_src['name'])) & set(tokens(data_tgt['name']))),
-                'evidence': [{'collection_id': data_src['collection_id']}, {'collection_id': data_tgt['collection_id']}],
-                'created_at': datetime.now(timezone.utc).isoformat()
-            }
-            custom['relationships'] = [r for r in custom.get('relationships', [])
-                                       if not (r['from'] == new_rel['from'] and r['to'] == new_rel['to'] and r['kind'] == new_rel['kind'])]
-            custom['relationships'].append(new_rel)
-            write(custom_file, custom)
-
-            return {
-                'action': 'linked',
-                'relationship': new_rel,
-                'message': f"Connected '{data_src['name']}' to '{data_tgt['name']}' ({relationship})."
-            }
-
-        if action == 'unlink':
-            require(source_collection and target_collection, 'source_collection and target_collection are required')
-            _, data_src = self._require_authorized_collection(source_collection)
-            _, data_tgt = self._require_authorized_collection(target_collection)
-
-            custom_file = self.home / 'custom_relationships.json'
-            if custom_file.is_file():
-                custom = read(custom_file)
-                custom['relationships'] = [r for r in custom.get('relationships', [])
-                                           if not (r['from'] == data_src['collection_id'] and r['to'] == data_tgt['collection_id'])]
-                write(custom_file, custom)
-
-            return {
-                'action': 'unlinked',
-                'message': f"Removed connections between '{data_src['name']}' and '{data_tgt['name']}'."
-            }
-
-        # Default action: infer
-        custom_file = self.home / 'custom_relationships.json'
-        if custom_file.is_file():
-            custom = read(custom_file)
-            existing_pairs = {(r['from'], r['to'], r['kind']) for r in graph['relationships']}
-            for r in custom.get('relationships', []):
-                if (r['from'], r['to'], r['kind']) not in existing_pairs:
-                    graph['relationships'].append(r)
-
-        return {
-            'phase': 'organized',
-            'graph_id': graph['graph_id'],
-            'collections': graph['collections'],
-            'relationships': graph['relationships'],
-            'summary': f"Library organized with {len(graph['collections'])} pack(s) and {len(graph['relationships'])} typed relationship(s)."
-        }
+        from organization import organize
+        self.library.reload()
+        for selector in (source_collection, target_collection):
+            if selector:
+                self._require_authorized_collection(selector)
+        if action == 'link' and not reason:
+            reason = f"Connected {source_collection} to {target_collection}."
+        result = organize(self.home, home=self.home, action=action, source_collection=source_collection,
+                          target_collection=target_collection, relationship=relationship, reason=reason)
+        if action == 'infer':
+            result['summary'] = (f"Library organized with {len(result['collections'])} pack(s) and "
+                                 f"{len(result['relationships'])} typed relationship(s).")
+        return result
 
     # -------------------------------------------------------------------------
     # 4. get_relevant_context

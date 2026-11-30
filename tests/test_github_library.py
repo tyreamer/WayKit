@@ -111,3 +111,49 @@ class GitHubLibraryTests(unittest.TestCase):
         self.assertIn(b'first collection', data)
         self.assertIn(b'Keep these instructions.\r\n', data)
         self.assertFalse(ghlib.refresh_catalog(home, self.repo))
+
+    def test_related_pack_navigation_round_trip_and_correction(self):
+        from intelligence import knowledge_graph
+        from organization import organize
+        home, other = ghlib.folder(self.first), ghlib.folder(self.second)
+        library = Library('.', home=home)
+        a, first = library.archive(name='Coastal Tides Spring')
+        b, second = library.archive(name='Coastal Tides Autumn')
+        library.archive(name='Storytelling')
+        graph = knowledge_graph(home, home=home)
+        self.assertEqual([r['kind'] for r in graph['relationships']], ['related_to'])
+        (a / 'README.md').write_text('# My field notes\n', encoding='utf-8')
+        def change(action, src, dst, **kwargs):
+            return organize(home, home=home, action=action, source_collection=src['name'],
+                            target_collection=dst['name'], **kwargs)
+        change('link', first, second, relationship='useful_with', reason='Compare the tide tables.')
+        self.assertEqual(ghlib.sync(home)['status'], 'synced')
+        self.assertEqual(ghlib.sync(other)['status'], 'synced')
+        page = (other / 'README.md').read_text(encoding='utf-8')
+        self.assertIn('---|use together|', page)
+        self.assertIn('Compare the tide tables.', page)
+        self.assertEqual(page.count('---|use together|'), 1)
+        for folder in (a, b):
+            pack = (other / folder.relative_to(home) / 'README.md').read_text(encoding='utf-8')
+            anchor = pack.split('../../README.md#')[1].split(')')[0]
+            self.assertIn(f'id="{anchor}"', page)
+        self.assertIn('My field notes', (a / 'README.md').read_text(encoding='utf-8'))
+        change('unlink', second, first)
+        self.assertEqual(ghlib.sync(home)['status'], 'synced')
+        self.assertNotIn('```mermaid', (home / 'README.md').read_text(encoding='utf-8'))
+        self.assertNotIn('Compare the tide tables.', (home / 'README.md').read_text(encoding='utf-8'))
+        self.assertFalse(ghlib.refresh_catalog(home, self.repo))
+
+    def test_graph_escapes_labels_and_bounds_only_the_diagram(self):
+        from library_relationships import signals
+        packs = {str(n): signals(f'Pack {n}', []) for n in range(24)}
+        packs['0']['name'] = 'X"]\nclick p1 "bad"'
+        links = {cid: f'[Pack {cid}](collections/{cid})' for cid in packs}
+        anchors = {cid: 'related-' + cid for cid in packs}
+        edges = [{'from': '0', 'to': str(i), 'kind': 'useful_with', 'reason': 'Use together.'}
+                 for i in range(1, 24)]
+        page = ghlib.graph_section(packs, links, edges, anchors)
+        self.assertIn('16 of 23', page)
+        self.assertEqual(16, page.count('---|use together|'))
+        self.assertNotIn('\nclick', page)
+        self.assertIn('id="related-23"', page)

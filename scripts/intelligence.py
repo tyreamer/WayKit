@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import re
 
 from collection_store import Library
+from library_relationships import relationships as pack_relationships, signals
 from ec import fingerprint, read, validate_ir, validate_schema, validate_sources
 
 
@@ -53,34 +54,12 @@ def _profile(library, entry):
             'units': units, 'sources': docs, 'archived': data.get('archived', False)}
 
 
-def _relationship(source, target, kind, reason, shared, evidence=()):
-    return {'from': source['collection_id'], 'to': target['collection_id'], 'kind': kind,
-            'reason': reason, 'shared_topics': sorted(shared), 'evidence': list(evidence)}
-
-
-def knowledge_graph(project='.'):
+def knowledge_graph(project='.', *, home=None):
     """Build a plain-data relationship view without changing the library."""
-    library = Library(project)
+    library = Library(project, home=home)
     profiles = [_profile(library, e) for e in library.index['collections']]
-    active = [p for p in profiles if not p['archived']]
-    relationships = []
-    for left in active:
-        for right in active:
-            if left['collection_id'] == right['collection_id']: continue
-            lt, rt = set(left['topics']), set(right['topics'])
-            shared = lt & rt
-            meaningful = shared - {'travel','coding'}
-            evidence = [{'collection_id': left['collection_id'], 'knowledge_revision': left['ir_hash']},
-                        {'collection_id': right['collection_id'], 'knowledge_revision': right['ir_hash']}]
-            if left['layer'] == 'personal' and right['layer'] == 'domain' and shared:
-                relationships.append(_relationship(left, right, 'personal_preference_relevant_to',
-                    f"{left['name']} contains preferences that can help with {right['name']} tasks.", shared, evidence))
-            elif left['layer'] == right['layer'] == 'domain' and set(tokens(right['name'])) < set(tokens(left['name'])):
-                relationships.append(_relationship(left, right, 'specializes',
-                    f"{left['name']} is a more specific area of {right['name']}.", shared, evidence))
-            elif left['collection_id'] < right['collection_id'] and (meaningful or len(shared) >= 2):
-                relationships.append(_relationship(left, right, 'related_to',
-                    f"{left['name']} and {right['name']} cover some of the same subject.", shared, evidence))
+    packs = {p['collection_id']: signals(p['name'], p['sources']) for p in profiles if not p['archived']}
+    relationships = pack_relationships(library.root, packs)
     public_profiles = [{k:v for k,v in p.items() if k not in {'units','sources','topics'}} |
                        {'topics': p['topics'][:24]} for p in profiles]
     graph = {'schema_version':'1.0', 'generated_at':datetime.now(timezone.utc).isoformat(),
@@ -193,12 +172,12 @@ def _portable_context(intent, using, task, units, gaps):
     return '\n'.join(lines)
 
 
-def explain_collection(project='.', selector=None):
-    library = Library(project)
+def explain_collection(project='.', selector=None, *, home=None):
+    library = Library(project, home=home)
     resolved = library.resolve(selector)
     if not resolved: raise ValueError('Name a saved knowledge area to explain')
     profile = _profile(library, {'collection_id':resolved[1]['collection_id']})
-    graph = knowledge_graph(project)
+    graph = knowledge_graph(project, home=library.root)
     rels = [r for r in graph['relationships'] if profile['collection_id'] in {r['from'],r['to']}]
     source_list = [{'title':d.get('title') or d['filename'], 'url':d.get('url'), 'source_id':sid}
                    for sid,d in profile['sources'].items()]

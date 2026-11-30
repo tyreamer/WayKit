@@ -28,7 +28,13 @@ Create previews the collection names and portable file count before upload. Use 
 
 Open the private repository on GitHub. Its front page lists each collection by name. When available, the row links straight to a saved method and an exported agent skill for the current source revision. Empty libraries show how to get started.
 
-WayKit 0.3.4 builds this catalog at creation and refreshes it during sync. Existing GitHub libraries receive it on their first connection or sync with the updated package. Keep personal notes outside the marked catalog block; WayKit edits only that block once it exists.
+WayKit 0.3.4 builds this catalog at creation and refreshes it during sync. Existing GitHub libraries receive it on their first connection or sync with the updated package. Keep personal notes outside the marked navigation blocks.
+
+## Follow related packs
+
+The **Related packs** section on GitHub shows a diagram and a table. In the table, find your current pack and follow a neighbor's name to open it. Each connection explains why the other pack is relevant. You can also start inside a pack's folder and select **Explore related packs in this library**. Large libraries show up to 16 connections in the diagram and every connection in the table.
+
+Sync rebuilds the map from active packs. WayKit can recognize shared sources and closely matching pack titles. When preparing a pack, a connected agent can record a more specific relationship based on the material, explain when to use it, and remember corrections. For example, ask “Which pack would help me next, and why?” The links describe subject matter and intended use. WayKit does not collect browsing history.
 
 ## Working on two devices
 
