@@ -21,8 +21,8 @@ classifiers = [
 youtube = ["yt-dlp"]
 
 [project.urls]
-Homepage = "https://github.com/tyreamer/lectic"
-Issues = "https://github.com/tyreamer/lectic/issues"
+Homepage = "https://github.com/tyreamer/WayKit"
+Issues = "https://github.com/tyreamer/WayKit/issues"
 
 [project.scripts]
 waykit = "waykit.cli:main"

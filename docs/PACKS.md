@@ -96,7 +96,7 @@ waykit inspect registry:debugging-starter
 waykit install registry:debugging-starter --as distributed-systems --pin
 ```
 
-Browse the web marketplace at [tyreamer.github.io/lectic/registry.html](https://tyreamer.github.io/lectic/registry.html).
+Browse the web marketplace at [tyreamer.github.io/WayKit/registry.html](https://tyreamer.github.io/WayKit/registry.html).
 
 ### Publishing to the community registry
 
@@ -104,7 +104,7 @@ To submit your pack to the community marketplace:
 1. Ensure your signing identity is set: `waykit identity set "Your Name" --contact you@domain.com`
 2. Pack your collection: `waykit pack NAME --team`
 3. Generate the schema-compliant registry entry: `waykit publish NAME --download-url <recipient-get-url> --registry [--tags tag1,tag2]`
-4. Open a Pull Request adding the printed JSON block to `registry/index.json` in [tyreamer/lectic](https://github.com/tyreamer/lectic).
+4. Open a Pull Request adding the printed JSON block to `registry/index.json` in [tyreamer/WayKit](https://github.com/tyreamer/WayKit).
 
 ## Sharing
 

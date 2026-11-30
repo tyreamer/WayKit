@@ -19,7 +19,7 @@ Install new copies as `waykit` (or `lectic`). The repository root is the skill; 
 
 Ask:
 
-> Use $skill-installer to install the repository root at https://github.com/tyreamer/lectic as a personal skill named waykit, including all supporting files.
+> Use $skill-installer to install the repository root at https://github.com/tyreamer/WayKit as a personal skill named waykit, including all supporting files.
 
 The repository-relative skill path is `.`. The installed helper resolves its supported personal skill directory; follow it rather than assuming one universal directory across Codex versions. For a local development copy, ask Codex to use this repository's clean-copy installer with its personal skill directory as the destination. If `waykit`, `lectic`, or `expertise-compiler` is already installed, follow the update flow for that existing copy.
 
@@ -29,7 +29,7 @@ New installations are normally detected automatically; restart if absent. Descri
 
 Ask:
 
-> Install https://github.com/tyreamer/lectic as my personal waykit skill. Download and review the repository, then use its bundled installer to copy the complete skill to ~/.claude/skills/waykit. Preserve any existing installation.
+> Install https://github.com/tyreamer/WayKit as my personal waykit skill. Download and review the repository, then use its bundled installer to copy the complete skill to ~/.claude/skills/waykit. Preserve any existing installation.
 
 This personal skill works across local projects. A project-scoped alternative is `.claude/skills/waykit`. On Windows, the assistant resolves `~` to your user home. Update any existing `lectic` or `expertise-compiler` copy in place rather than installing a duplicate.
 
@@ -63,7 +63,7 @@ Ask your assistant:
 
 Or: “Is my installed WayKit current?”, “Check for an update now”, “Pause WayKit updates”, or “Turn automatic updates back on.” No terminal work is required from the user; the assistant operates the helpers below. Only enable periodic updates when requested.
 
-The updater follows **`tyreamer/lectic`, branch `main`**. This is the current development channel, not a separately certified stable release. It downloads a pinned commit over HTTPS, validates the payload, parses Python/JSON, stages replacement, and retains the old installation. These checks verify packaging, not effectiveness or freedom from all software bugs. No model calls, subscription, GitHub login, or always-running service is required.
+The updater follows **`tyreamer/WayKit`, branch `main`**. This is the current development channel, not a separately certified stable release. It downloads a pinned commit over HTTPS, validates the payload, parses Python/JSON, stages replacement, and retains the old installation. These checks verify packaging, not effectiveness or freedom from all software bugs. No model calls, subscription, GitHub login, or always-running service is required.
 
 The installed copy is separate from a checkout. Updates never pull into a developer's working repository, extract a collection, regenerate a Capability Map, or mutate an older built artifact. Existing data stays in the WayKit home. The updater refuses a destination containing Git state or project data. Its scope is the compiler skill's instructions and supporting files.
 

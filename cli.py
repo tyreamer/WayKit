@@ -802,7 +802,7 @@ def publish(argv):
             print("\nRegistry Entry (for registry/index.json):")
             print(json.dumps(reg_entry, indent=2))
             print("\nTo submit this pack to the community marketplace:")
-            print("  1. Submit a PR to https://github.com/tyreamer/lectic")
+            print("  1. Submit a PR to https://github.com/tyreamer/WayKit")
             print("  2. Add the JSON entry above to `registry/index.json` under `packs`")
         except Exception as exc:
             print(f"Registry entry generation failed: {exc}")

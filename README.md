@@ -6,7 +6,7 @@ Open **Codex or Claude Code** on your computer. Copy this prompt and paste it in
 
 ```text
 Set up WayKit for me using the official guide:
-https://github.com/tyreamer/lectic/blob/main/docs/GITHUB_LIBRARY.md
+https://github.com/tyreamer/WayKit/blob/main/docs/GITHUB_LIBRARY.md
 
 Install the current WayKit release from PyPI under the package name lectic.
 Check that Git and the GitHub CLI are available. Help me sign in to GitHub if needed.
@@ -25,10 +25,10 @@ WayKit saves your notes, transcripts, and links, then helps an assistant turn th
 
 That is different from asking an AI to summarize something once. A summary helps with one conversation. WayKit keeps the useful parts so a future conversation can use them on new work.
 
-[![Tests](https://github.com/tyreamer/lectic/actions/workflows/tests.yml/badge.svg)](https://github.com/tyreamer/lectic/actions/workflows/tests.yml)
+[![Tests](https://github.com/tyreamer/WayKit/actions/workflows/tests.yml/badge.svg)](https://github.com/tyreamer/WayKit/actions/workflows/tests.yml)
 [![PyPI](https://img.shields.io/pypi/v/lectic?color=38bdf8)](https://pypi.org/project/lectic/)
-[![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://github.com/tyreamer/lectic/blob/main/docs/DEVELOPING.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-34d399)](https://github.com/tyreamer/lectic/blob/main/LICENSE)
+[![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://github.com/tyreamer/WayKit/blob/main/docs/DEVELOPING.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-34d399)](https://github.com/tyreamer/WayKit/blob/main/LICENSE)
 
 Works locally with Claude Code, OpenAI Codex, Claude Desktop, and Cursor.
 
@@ -142,7 +142,7 @@ The AI does not need you to teach it how you travel again. It already has the pl
 
 If you use Claude Code or OpenAI Codex, paste this sentence into your chat:
 
-> Set up WayKit for me: https://github.com/tyreamer/lectic
+> Set up WayKit for me: https://github.com/tyreamer/WayKit
 
 Your assistant will download WayKit and connect to it automatically. When it finishes, restart your assistant once so it can use its new tools.
 
