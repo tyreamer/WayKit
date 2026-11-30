@@ -52,12 +52,15 @@ class GitHubLibraryTests(unittest.TestCase):
         write(bf, {'relationships': [], 'suppressed': []})
         with patch.object(ghlib, 'private_url', side_effect=Invalid('offline')):
             self.assertEqual(ghlib.sync(b)['status'], 'pending')
-        self.assertEqual(ghlib.sync(b)['status'], 'synced')
-        self.assertEqual(ghlib.sync(a)['status'], 'synced')
+        state = ghlib.sync(b)
+        self.assertEqual(state['status'], 'synced', state)
+        state = ghlib.sync(a)
+        self.assertEqual(state['status'], 'synced', state)
         self.assertEqual(read(af), read(bf))
         write(af, {'version': 'first'})
         write(bf, {'version': 'second'})
-        self.assertEqual(ghlib.sync(a)['status'], 'synced')
+        state = ghlib.sync(a)
+        self.assertEqual(state['status'], 'synced', state)
         self.assertEqual(ghlib.sync(b)['status'], 'conflict')
         self.assertEqual(read(bf)['version'], 'second')
         incoming = ghlib.git(b, 'show', 'refs/waykit/incoming:custom_relationships.json')
@@ -70,3 +73,41 @@ class GitHubLibraryTests(unittest.TestCase):
                 self.private_check(self.repo)
 
     private_check = staticmethod(ghlib.private_url)
+
+    def test_catalog_follows_saves_and_preserves_user_text(self):
+        a, b = ghlib.folder(self.first), ghlib.folder(self.second)
+        page = a / 'README.md'
+        original = page.read_text(encoding='utf-8')
+        self.assertIn('[Selected](collections/', original)
+        self.assertNotIn('Local only', original)
+        page.write_text(original + '\nMy custom notes.\n', encoding='utf-8')
+        lib = Library('.', home=a)
+        folder, record = lib.archive(name='A [new] | collection')
+        record['builds'] = ['build-example']
+        write(folder / 'collection.json', record)
+        d = folder / 'builds/build-example'
+        write(d / 'manifest.json', {'source_revision': record['active_revision']})
+        (d / 'method.md').write_text('# My method\n', encoding='utf-8')
+        d = a / 'exports/build-example/example'
+        d.mkdir(parents=True)
+        (d / 'SKILL.md').write_text('# Skill\n', encoding='utf-8')
+        state = ghlib.sync(a)
+        self.assertEqual(state['status'], 'synced', state)
+        first = ghlib.sync(b)
+        remote = (b / 'README.md').read_text(encoding='utf-8')
+        self.assertIn(r'A \[new\] &#124; collection', remote)
+        self.assertIn('[My method](', remote)
+        self.assertIn('[Open agent skill](exports/build-example/example/SKILL.md)', remote)
+        self.assertIn('My custom notes.', remote)
+        self.assertEqual(first['revision'], ghlib.sync(b)['revision'])
+
+    def test_empty_and_existing_readmes(self):
+        home = self.root / 'empty'
+        home.mkdir()
+        page = home / 'README.md'
+        page.write_bytes(b'# My recipes\r\n\r\nKeep these instructions.\r\n')
+        self.assertTrue(ghlib.refresh_catalog(home, self.repo))
+        data = page.read_bytes()
+        self.assertIn(b'first collection', data)
+        self.assertIn(b'Keep these instructions.\r\n', data)
+        self.assertFalse(ghlib.refresh_catalog(home, self.repo))

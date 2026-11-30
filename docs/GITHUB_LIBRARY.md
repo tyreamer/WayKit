@@ -24,6 +24,12 @@ python -m waykit.cli library sync
 
 Create previews the collection names and portable file count before upload. Use `--yes` only with an authorized selection. Omitting every selection creates an empty library. Selected collections include saved source material and builds. Exports belonging to their builds and captures whose memberships are entirely within the selection travel with them. Shared captures involving an unselected collection stay behind. The original local library is preserved. To switch back, use `waykit library use-local`. Connecting the same repository again reactivates it.
 
+## Browse your collections
+
+Open the private repository on GitHub. Its front page lists each collection by name. When available, the row links straight to a saved method and an exported agent skill for the current source revision. Empty libraries show how to get started.
+
+WayKit 0.3.4 builds this catalog at creation and refreshes it during sync. Existing GitHub libraries receive it on their first connection or sync with the updated package. Keep personal notes outside the marked catalog block; WayKit edits only that block once it exists.
+
 ## Working on two devices
 
 Local assistant requests refresh the working copy before using it. Saves checkpoint local changes and push them to the private repository. Work on a disconnected device stays local and is retried on a later request or explicit sync. Sync runs during WayKit operations; there is no background daemon. The home lookup displays the last known sync state. A private repository is checked before remote access. People sharing a single pack receive an exported pack separately.
