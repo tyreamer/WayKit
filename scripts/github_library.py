@@ -191,7 +191,7 @@ def selected_files(base, entries):
 
 def initialize(base, repo, names, action, yes=False):
     checked_name(repo)
-    base = Path(base)
+    base = Path(base).resolve()
     home = folder(base)
     bind = home.parent / 'binding.json'
     if bind.exists():
