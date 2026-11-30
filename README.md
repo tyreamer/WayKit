@@ -1,6 +1,21 @@
 # WayKit
 
-**Personal GitHub libraries.** Install WayKit with `python -m pip install --upgrade lectic` on each computer and ask your assistant to create or connect your private library. One repository holds your selected collections across projects and devices. [Setup and sync](docs/GITHUB_LIBRARY.md).
+## Set up your private WayKit library
+
+Open **Codex or Claude Code** on your computer. Copy this prompt and paste it into a chat.
+
+```text
+Set up WayKit for me using the official guide:
+https://github.com/tyreamer/lectic/blob/main/docs/GITHUB_LIBRARY.md
+
+Install the current WayKit release from PyPI under the package name lectic.
+Check that Git and the GitHub CLI are available. Help me sign in to GitHub if needed.
+
+Create an empty private repository named waykit-library under my own GitHub account.
+If I already have a private WayKit library there, connect to it instead.
+Connect this assistant and verify that it can see my library and that the repo is private.
+Give me my library link and tell me whether I need to restart the assistant.
+```
 
 *Turn material you trust into reusable expertise for your AI assistant.*
 
