@@ -35,6 +35,7 @@ PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 INSTRUCTIONS = '''WayKit (formerly Lectic) stores the user's saved videos, notes, and transcripts in a folder on their computer so you can search them and quote them. You answer questions and review work; these tools handle saving, searching, and checking quotes.
 
 How to talk to the user:
+- When preparing or updating a collection, inspect its closest neighbors with waykit_knowledge. If the material supports using two packs together, save a useful_with link and explain when to open the other pack using waykit_organize(action='link'). Honor corrections. A one-time request to use two packs together does not establish a lasting relationship.
 - When the user asks to save or process a link, text, or file, call waykit_capture_save (or lectic_capture_save) immediately. WayKit processes incoming items immediately!
   - If `decision` is `explicit` or `auto_filed`: it is immediately saved and processed into that collection. If the tool response includes an `agent_task`, extract and save the knowledge units right away so the knowledge is ready to use.
   - If `decision` is `needs_clarification`: ask the returned `question` verbatim so the user can choose which collection to associate it with. Once they answer, move the item to that collection with waykit_capture(action='move', items=[capture_id], to=[name]), which will immediately process it into that collection.
@@ -85,6 +86,11 @@ TOOLS = [
           'title': S('Title if known.'), 'files': L('Filenames or file paths.'), 'note': S('User note if any.')}),
     tool('lectic_knowledge', 'Show the knowledge Lectic has inferred, including personal or reusable roles and plain-language relationships. Users never need to organize these manually.',
          {'project': PROJECT}),
+    tool('lectic_organize', 'Infer pack relationships, record a useful connection with a reason, or remove a mistaken link.',
+         {'project': PROJECT, 'action': S('Organization action', enum=['infer', 'explain', 'link', 'unlink']),
+          'source_collection': S('Source collection name or ID.'), 'target_collection': S('Target collection name or ID.'),
+          'relationship': S('Relationship kind, such as useful_with, part_of, or specializes.'),
+          'reason': S('Explain when the connection helps.')}),
     tool('lectic_explain', 'Explain what one saved knowledge area knows, what it relates to, and which sources support it.',
          {'project': PROJECT, 'collection': S('Saved knowledge area name or ID.')}, ['collection']),
     tool('lectic_context', 'Build a focused, evidence-preserving context for a task. Automatically combines relevant personal preferences and domain knowledge, excludes unrelated material, removes duplicates, and reports helpful gaps.',
@@ -331,6 +337,10 @@ class Server:
     def tool_knowledge(self, project=None):
         from intelligence import knowledge_graph
         return knowledge_graph(self.resolve_project(project))
+
+    def tool_organize(self, project=None, **kwargs):
+        from organization import organize
+        return organize(self.resolve_project(project), **kwargs)
 
     def tool_explain(self, project=None, collection=None):
         from intelligence import explain_collection

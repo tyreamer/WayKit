@@ -11,8 +11,9 @@ import tempfile
 from urllib.parse import quote
 
 from collection_store import Library
-from ec import Invalid, read, require, safe_child, write
+from ec import Invalid, fingerprint, read, require, safe_child, write
 from home_archive import portable
+from library_relationships import SYMMETRIC, relationships, signals
 from privacy import require_shareable
 from store import LocalStore
 
@@ -285,9 +286,13 @@ CATALOG_START = '<!-- waykit:catalog:start -->'
 CATALOG_END = '<!-- waykit:catalog:end -->'
 
 
+def markdown_text(value):
+    name = html.escape(' '.join(value.split()), quote=False)
+    return re.sub(r'([\\`*_\[\]~])', r'\\\1', name).replace('|', '&#124;')
+
+
 def catalog_link(home, path, label):
-    name = html.escape(' '.join(label.split()), quote=False)
-    name = re.sub(r'([\\`*_\[\]~])', r'\\\1', name).replace('|', '&#124;')
+    name = markdown_text(label)
     target = quote(path.relative_to(home).as_posix(), safe='/')
     return f'[{name}]({target})'
 
@@ -315,8 +320,81 @@ def collection_links(home, folder, record):
     return ' · '.join(link for link in (method, skill) if link) or '—'
 
 
+def marked_section(text, start_marker, end_marker, block, heading, after=None):
+    newline = '\r\n' if '\r\n' in text else '\n'
+    block = block.replace('\n', newline)
+    if start_marker in text or end_marker in text:
+        if text.count(start_marker) != 1 or text.count(end_marker) != 1 or text.index(start_marker) > text.index(end_marker):
+            return text
+        return text[:text.index(start_marker)] + block + text[text.index(end_marker) + len(end_marker):]
+    existing = re.search('^' + re.escape(heading) + r'[ \t]*\r?$', text, re.M)
+    first_title = re.match(r'^# [^\n]*\n', text)
+    if existing:
+        position = existing.end()
+    elif after and after in text:
+        position = text.index(after) + len(after)
+    else:
+        position = first_title.end() if first_title else 0
+    section = block if existing else heading + newline * 2 + block
+    return text[:position] + newline * 2 + section + newline * 2 + text[position:]
+
+
+def write_changed(path, updated, original):
+    raw = updated.encode('utf-8')
+    if raw == original:
+        return False
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as out:
+        out.write(raw)
+        temp = Path(out.name)
+    temp.replace(path)
+    return True
+
+
+EDGE_LABELS = {'useful_with': 'use together', 'related_to': 'related', 'contradicts': 'contradicts',
+               'specializes': 'specializes', 'part_of': 'part of', 'learned_from': 'learned from',
+               'derived_from': 'derived from', 'supersedes': 'supersedes',
+               'personal_preference_relevant_to': 'preferences for'}
+GRAPH_START = '<!-- waykit:graph:start -->'
+GRAPH_END = '<!-- waykit:graph:end -->'
+GRAPH_LIMIT = 16
+
+
+def mermaid_name(name):
+    # Numeric entities keep user text out of Mermaid syntax, directives and HTML.
+    return ''.join(c if c.isalnum() or c in ' -' else f'#{ord(c)};' for c in ' '.join(name.split()))
+
+
+def graph_section(packs, links, edges, anchors):
+    if not edges:
+        return 'Related packs will appear here when WayKit finds a connection.'
+    shown = edges[:GRAPH_LIMIT]
+    connected = {r[k] for r in shown for k in ('from', 'to')}
+    nodes = [cid for cid in packs if cid in connected or len(packs) <= GRAPH_LIMIT]
+    ids = {cid: f'p{i}' for i, cid in enumerate(nodes)}
+    diagram = ['```mermaid', 'flowchart LR', '    accTitle: Related WayKit packs']
+    for cid in nodes:
+        diagram.append(f'    {ids[cid]}["{mermaid_name(packs[cid]["name"])}"]')
+    neighbors = {cid: [] for cid in packs}
+    for i, edge in enumerate(edges):
+        a, b, kind = edge['from'], edge['to'], edge['kind']
+        if i < GRAPH_LIMIT:
+            arrow = '---' if kind in SYMMETRIC else '-->'
+            diagram.append(f'    {ids[a]} {arrow}|{EDGE_LABELS[kind]}| {ids[b]}')
+        reason = markdown_text(edge['reason'])
+        neighbors[a].append(f'{links[b]} — {reason}')
+        neighbors[b].append(f'{links[a]} — {reason}')
+    diagram.append('```')
+    if len(edges) > GRAPH_LIMIT:
+        diagram += ['', f'The diagram shows {GRAPH_LIMIT} of {len(edges)} connections. The table includes them all.']
+    diagram += ['', '| From this pack | Related packs |', '| --- | --- |']
+    for cid, choices in neighbors.items():
+        if choices:
+            diagram.append(f'| <a id="{anchors[cid]}"></a>{links[cid]} | ' + '<br>'.join(choices) + ' |')
+    return '\n'.join(diagram)
+
+
 def refresh_catalog(home, repo):
-    """Replace only our delimited README block, after incoming changes are available."""
+    """Refresh GitHub navigation using compact source indexes from this library."""
     home = home.resolve()
     path = home / 'README.md'
     allowed(home, 'README.md')
@@ -325,35 +403,42 @@ def refresh_catalog(home, repo):
     text = original.decode('utf-8')
     entries = sorted(Library('.', home=home).index['collections'], key=lambda e: e['name'].casefold())
     rows = ['| Collection | Start here |', '| --- | --- |']
+    packs, links, folders, anchors = {}, {}, {}, {}
     for entry in entries:
+        cid = entry['collection_id']
         folder = safe_child(home, entry['path'])
         record = read(folder / 'collection.json')
-        rows.append(f"| {catalog_link(home, folder, entry['name'])} | {collection_links(home, folder, record)} |")
+        links[cid] = catalog_link(home, folder, entry['name'])
+        rows.append(f"| {links[cid]} | {collection_links(home, folder, record)} |")
+        folders[cid] = folder
+        if not record.get('archived'):
+            corpus = read(Library.run(folder, record) / 'corpus.json')
+            packs[cid] = signals(entry['name'], (s['source_id'] for s in corpus['sources']))
+            anchors[cid] = 'related-' + fingerprint(cid)[:16]
     contents = '\n'.join(rows) if entries else 'Save something to your first collection and it will appear here.'
-    heading = '## Browse the collections'
-    block = f'{CATALOG_START}\n{contents}\n{CATALOG_END}'
-    newline = '\r\n' if '\r\n' in text else '\n'
-    block = block.replace('\n', newline)
-    if CATALOG_START in text or CATALOG_END in text:
-        if text.count(CATALOG_START) != 1 or text.count(CATALOG_END) != 1 or text.index(CATALOG_START) > text.index(CATALOG_END):
-            return False  # Preserve ambiguous user edits.
-        start = text.index(CATALOG_START)
-        end = text.index(CATALOG_END) + len(CATALOG_END)
-        updated = text[:start] + block + text[end:]
-    else:
-        existing = re.search(r'^## Browse the collections[ \t]*\r?$', text, re.M)
-        first_title = re.match(r'^# [^\n]*\n', text)
-        position = existing.end() if existing else first_title.end() if first_title else 0
-        section = block if existing else heading + newline * 2 + block
-        updated = text[:position] + newline * 2 + section + newline * 2 + text[position:]
-    raw = updated.encode('utf-8')
-    if raw == original:
-        return False
-    with tempfile.NamedTemporaryFile(dir=home, delete=False) as out:
-        out.write(raw)
-        temp = Path(out.name)
-    temp.replace(path)
-    return True
+    text = marked_section(text, CATALOG_START, CATALOG_END, f'{CATALOG_START}\n{contents}\n{CATALOG_END}',
+                          '## Browse the collections')
+    allowed(home, 'custom_relationships.json')
+    edges = relationships(home, packs)
+    contents = graph_section(packs, links, edges, anchors)
+    text = marked_section(text, GRAPH_START, GRAPH_END, f'{GRAPH_START}\n{contents}\n{GRAPH_END}',
+                          '## Related packs', after=CATALOG_END)
+    changed = write_changed(path, text, original)
+    connected = {e[k] for e in edges for k in ('from', 'to')}
+    for cid, folder in folders.items():
+        # A pack can be exported alone. Keep neighboring names and reasons in the library index.
+        page = folder / 'README.md'
+        allowed(home, page.relative_to(home).as_posix())
+        original = page.read_bytes() if page.exists() else b''
+        start, end = '<!-- waykit:neighbors:start -->', '<!-- waykit:neighbors:end -->'
+        if cid not in connected and start.encode() not in original:
+            continue
+        base = original.decode('utf-8') or '# ' + markdown_text(packs[cid]['name']) + '\n'
+        anchor = anchors[cid] if cid in connected else 'related-packs'
+        index = quote(os.path.relpath(path, folder).replace(os.sep, '/'), safe='/')
+        body = f'{start}\n[Explore related packs in this library]({index}#{anchor})\n{end}'
+        changed = write_changed(page, marked_section(base, start, end, body, '## Related packs'), original) or changed
+    return changed
 
 
 def command(base, argv):
