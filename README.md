@@ -8,7 +8,8 @@ Open **Codex or Claude Code** on your computer. Copy this prompt and paste it in
 Set up WayKit for me using the official guide:
 https://github.com/tyreamer/WayKit/blob/main/docs/GITHUB_LIBRARY.md
 
-Install the current WayKit release from PyPI under the package name lectic.
+Install the latest stable WayKit release. Its PyPI package is lectic.
+If PyPI is behind, install the wheel from https://github.com/tyreamer/WayKit/releases/latest.
 Check that Git and the GitHub CLI are available. Help me sign in to GitHub if needed.
 
 Create an empty private repository named waykit-library under my own GitHub account.

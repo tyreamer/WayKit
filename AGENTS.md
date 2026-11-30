@@ -14,6 +14,8 @@ Try in order and use the first that reports 3.10+: `python3`, `python`, `py -3`,
 
 ## 2. Install
 
+Compare the [latest official GitHub release](https://github.com/tyreamer/WayKit/releases/latest) with the PyPI version of `lectic`. If GitHub is newer, install its `.whl` release asset directly with the selected interpreter using `-m pip install --upgrade <wheel URL>`. This also applies when upgrading an existing library.
+
 ```
 <python> -m pip install --upgrade lectic
 ```
