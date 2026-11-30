@@ -17,7 +17,7 @@ except ImportError:
     try:
         from ..release_version import VERSION
     except ImportError:
-        VERSION = '0.3.3'
+        VERSION = '0.3.4'
 
 MAX_ARTICLE_BYTES = 4 * 1024 * 1024  # 4 MB max raw download
 MAX_TEXT_CHARS = 200_000             # ~40,000 words max extracted text

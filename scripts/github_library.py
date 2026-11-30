@@ -1,11 +1,14 @@
 """A private GitHub repository as the upstream for a dedicated WayKit home."""
 import argparse
+import html
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import tempfile
+from urllib.parse import quote
 
 from collection_store import Library
 from ec import Invalid, read, require, safe_child, write
@@ -132,12 +135,18 @@ def reconcile(home, url, repo):
         inspect_tree(home, remote)
         if git(home, 'merge-base', '--is-ancestor', local, remote, check=False).returncode == 0:
             git(home, 'merge', '--ff-only', remote)
-        elif git(home, 'merge-base', '--is-ancestor', remote, local, check=False).returncode == 0:
-            git(home, 'push', '-q', url, 'HEAD:refs/heads/main')
-        else:
-            git(home, 'update-ref', 'refs/waykit/incoming', remote)
-            return {'status': 'conflict', 'repository': repo,
-                    'detail': 'Both copies changed. Local HEAD and the incoming revision (refs/waykit/incoming) are preserved. Review and merge them before syncing again.'}
+        elif git(home, 'merge-base', '--is-ancestor', remote, local, check=False).returncode != 0:
+            if git(home, 'diff', '--quiet', remote, local, check=False).returncode == 0:
+                # Two upgraded devices can generate exactly the same catalog independently.
+                git(home, 'merge', '--no-edit', remote)
+            else:
+                git(home, 'update-ref', 'refs/waykit/incoming', remote)
+                return {'status': 'conflict', 'repository': repo,
+                        'detail': 'Both copies changed. Local HEAD and the incoming revision (refs/waykit/incoming) are preserved. Review and merge them before syncing again.'}
+    if refresh_catalog(home, repo):
+        snapshot(home)
+    if git(home, 'rev-parse', 'HEAD').stdout.strip().decode() != remote:
+        git(home, 'push', '-q', url, 'HEAD:refs/heads/main')
     return {'status': 'synced', 'repository': repo,
             'revision': git(home, 'rev-parse', '--short', 'HEAD').stdout.decode().strip()}
 
@@ -226,7 +235,6 @@ def initialize(base, repo, names, action, yes=False):
                 run(['gh', 'repo', 'create', repo, '--private'])
             url = private_url(repo)
             write(home / MARKER, FORMAT)
-            write_readme(home, repo)
             for name in files:
                 dest = safe_child(home, name)
                 dest.parent.mkdir(parents=True, exist_ok=True)
@@ -239,6 +247,7 @@ def initialize(base, repo, names, action, yes=False):
                         for k, v in read(relationships).items() if isinstance(v, list)}
                 if any(rows.values()):
                     write(home / relationships.name, rows)
+            refresh_catalog(home, repo)
             snapshot(home)
             heads = git(home, 'ls-remote', '--heads', url).stdout.splitlines()
             ours = git(home, 'rev-parse', 'HEAD').stdout.strip()
@@ -251,6 +260,8 @@ def initialize(base, repo, names, action, yes=False):
             git(home, 'checkout', '-q', '-B', 'main', 'FETCH_HEAD')
         Library('.', home=home)
         write(bind, {'repository': repo})
+        if action == 'connect':
+            return {**sync(home), 'home': str(home)}
         return {'status': 'synced', 'repository': repo, 'home': str(home)}
 
 
@@ -268,6 +279,80 @@ def write_readme(home, repo):
             f'{repo}, and show me the collections it finds.\n\n'
             'Restart the assistant after setup. To share one collection with someone else, '
             'ask your assistant to export that collection as a WayKit pack.\n', encoding='utf-8')
+
+
+CATALOG_START = '<!-- waykit:catalog:start -->'
+CATALOG_END = '<!-- waykit:catalog:end -->'
+
+
+def catalog_link(home, path, label):
+    name = html.escape(' '.join(label.split()), quote=False)
+    name = re.sub(r'([\\`*_\[\]~])', r'\\\1', name).replace('|', '&#124;')
+    target = quote(path.relative_to(home).as_posix(), safe='/')
+    return f'[{name}]({target})'
+
+
+def collection_links(home, folder, record):
+    method = skill = None
+    for build in reversed(record.get('builds', [])):
+        directory = safe_child(folder, 'builds/' + build)
+        manifest = directory / 'manifest.json'
+        if not manifest.is_file() or read(manifest).get('source_revision') != record.get('active_revision'):
+            continue
+        path = directory / 'method.md'
+        if not method and path.is_file() and allowed(home, path.relative_to(home).as_posix()):
+            with path.open(encoding='utf-8') as handle:
+                title = handle.readline().strip().removeprefix('# ').strip()
+            method = catalog_link(home, path, title or 'Read method')
+        if not skill:
+            export = safe_child(home, 'exports/' + build)
+            for path in sorted(export.glob('*/SKILL.md')):
+                if path.is_file() and allowed(home, path.relative_to(home).as_posix()):
+                    skill = catalog_link(home, path, 'Open agent skill')
+                    break
+        if method and skill:
+            break
+    return ' · '.join(link for link in (method, skill) if link) or '—'
+
+
+def refresh_catalog(home, repo):
+    """Replace only our delimited README block, after incoming changes are available."""
+    path = home / 'README.md'
+    allowed(home, 'README.md')
+    write_readme(home, repo)
+    original = path.read_bytes()
+    text = original.decode('utf-8')
+    entries = sorted(Library('.', home=home).index['collections'], key=lambda e: e['name'].casefold())
+    rows = ['| Collection | Start here |', '| --- | --- |']
+    for entry in entries:
+        folder = safe_child(home, entry['path'])
+        record = read(folder / 'collection.json')
+        rows.append(f"| {catalog_link(home, folder, entry['name'])} | {collection_links(home, folder, record)} |")
+    contents = '\n'.join(rows) if entries else 'Save something to your first collection and it will appear here.'
+    heading = '## Browse the collections'
+    block = f'{CATALOG_START}\n{contents}\n{CATALOG_END}'
+    newline = '\r\n' if '\r\n' in text else '\n'
+    block = block.replace('\n', newline)
+    if CATALOG_START in text or CATALOG_END in text:
+        if text.count(CATALOG_START) != 1 or text.count(CATALOG_END) != 1 or text.index(CATALOG_START) > text.index(CATALOG_END):
+            return False  # Preserve ambiguous user edits.
+        start = text.index(CATALOG_START)
+        end = text.index(CATALOG_END) + len(CATALOG_END)
+        updated = text[:start] + block + text[end:]
+    else:
+        existing = re.search(r'^## Browse the collections[ \t]*\r?$', text, re.M)
+        first_title = re.match(r'^# [^\n]*\n', text)
+        position = existing.end() if existing else first_title.end() if first_title else 0
+        section = block if existing else heading + newline * 2 + block
+        updated = text[:position] + newline * 2 + section + newline * 2 + text[position:]
+    raw = updated.encode('utf-8')
+    if raw == original:
+        return False
+    with tempfile.NamedTemporaryFile(dir=home, delete=False) as out:
+        out.write(raw)
+        temp = Path(out.name)
+    temp.replace(path)
+    return True
 
 
 def command(base, argv):
