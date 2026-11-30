@@ -774,15 +774,19 @@ class HttpHandler(BaseHTTPRequestHandler):
             is_url = re.fullmatch(r'https?://\S+', value) is not None
             collections = payload.get('collections') or ([payload['collection']] if payload.get('collection') else [])
             with self.server.lock:
-                result = self.server.mcp.tool_capture_save(url=value if is_url else '', text='' if is_url else value,
-                                                           note=str(payload.get('note') or ''), collections=[str(c) for c in collections],
-                                                           title=str(payload.get('title') or ''))
+                reply = self.server.mcp.call('waykit_capture_save', {
+                    'url': value if is_url else '', 'text': '' if is_url else value,
+                    'note': str(payload.get('note') or ''), 'collections': [str(c) for c in collections],
+                    'title': str(payload.get('title') or ''), 'process': False})
+                require(not reply['isError'], reply['content'][0]['text'])
+                result = json.loads(reply['content'][0]['text'])
         except (Invalid, ValueError, KeyError, OSError) as exc:
             return self.send(400, {'saved': False, 'error': str(exc)})
         return self.send(200, {'saved': True, 'new': result['new'], 'capture_id': result['capture_id'],
                                'collections': result['collections'], 'decision': result['decision'],
                                'question': result['question'], 'source': result['source'],
-                               'confirmation': result['confirmation'], 'note': result['note']})
+                               'confirmation': result['confirmation'], 'note': result['note'],
+                               **({'github_library': result['github_library']} if 'github_library' in result else {})})
 
 
 def serve_http(project='.', host='127.0.0.1', port=8787, token=None, allowed_origins=(), announce=print):
