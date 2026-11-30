@@ -317,6 +317,7 @@ def collection_links(home, folder, record):
 
 def refresh_catalog(home, repo):
     """Replace only our delimited README block, after incoming changes are available."""
+    home = home.resolve()
     path = home / 'README.md'
     allowed(home, 'README.md')
     write_readme(home, repo)
