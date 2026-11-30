@@ -55,7 +55,7 @@ if ($Disable) {
 }
 $lecticUser = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 $lecticTask = $lecticService.NewTask(0)
-$lecticTask.RegistrationInfo.Description = 'Update the installed WayKit skill from tyreamer/waykit main. No collection processing or AI calls.'
+$lecticTask.RegistrationInfo.Description = 'Update the installed WayKit skill from tyreamer/lectic main. No collection processing or AI calls.'
 $lecticTask.Principal.UserId = $lecticUser
 $lecticTask.Principal.LogonType = 3 # Interactive token: only while this user is logged in.
 $lecticTask.Principal.RunLevel = 0

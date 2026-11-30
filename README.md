@@ -1,6 +1,6 @@
 # WayKit
 
-**Personal GitHub libraries.** Install WayKit on each computer and ask your assistant to create or connect your private library. One repository holds your selected collections across projects and devices. [Setup and sync](docs/GITHUB_LIBRARY.md).
+**Personal GitHub libraries.** Install WayKit with `python -m pip install --upgrade lectic` on each computer and ask your assistant to create or connect your private library. One repository holds your selected collections across projects and devices. [Setup and sync](docs/GITHUB_LIBRARY.md).
 
 *Turn material you trust into reusable expertise for your AI assistant.*
 
@@ -10,10 +10,10 @@ WayKit saves your notes, transcripts, and links, then helps an assistant turn th
 
 That is different from asking an AI to summarize something once. A summary helps with one conversation. WayKit keeps the useful parts so a future conversation can use them on new work.
 
-[![Tests](https://github.com/tyreamer/waykit/actions/workflows/tests.yml/badge.svg)](https://github.com/tyreamer/waykit/actions/workflows/tests.yml)
-[![PyPI](https://img.shields.io/pypi/v/waykit?color=38bdf8)](https://pypi.org/project/waykit/)
-[![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://github.com/tyreamer/waykit/blob/main/docs/DEVELOPING.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-34d399)](https://github.com/tyreamer/waykit/blob/main/LICENSE)
+[![Tests](https://github.com/tyreamer/lectic/actions/workflows/tests.yml/badge.svg)](https://github.com/tyreamer/lectic/actions/workflows/tests.yml)
+[![PyPI](https://img.shields.io/pypi/v/lectic?color=38bdf8)](https://pypi.org/project/lectic/)
+[![Python: 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://github.com/tyreamer/lectic/blob/main/docs/DEVELOPING.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-34d399)](https://github.com/tyreamer/lectic/blob/main/LICENSE)
 
 Works locally with Claude Code, OpenAI Codex, Claude Desktop, and Cursor.
 
@@ -127,7 +127,7 @@ The AI does not need you to teach it how you travel again. It already has the pl
 
 If you use Claude Code or OpenAI Codex, paste this sentence into your chat:
 
-> Set up WayKit for me: https://github.com/tyreamer/waykit
+> Set up WayKit for me: https://github.com/tyreamer/lectic
 
 Your assistant will download WayKit and connect to it automatically. When it finishes, restart your assistant once so it can use its new tools.
 

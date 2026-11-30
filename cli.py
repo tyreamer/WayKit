@@ -802,7 +802,7 @@ def publish(argv):
             print("\nRegistry Entry (for registry/index.json):")
             print(json.dumps(reg_entry, indent=2))
             print("\nTo submit this pack to the community marketplace:")
-            print("  1. Submit a PR to https://github.com/tyreamer/waykit")
+            print("  1. Submit a PR to https://github.com/tyreamer/lectic")
             print("  2. Add the JSON entry above to `registry/index.json` under `packs`")
         except Exception as exc:
             print(f"Registry entry generation failed: {exc}")
@@ -1175,7 +1175,7 @@ def main(argv=None):
     except ModuleNotFoundError as exc:
         package = exc.name or 'a required package'
         print(f'WayKit needs the Python package `{package}` to run this command.')
-        print('Install or repair WayKit with:  python -m pip install --upgrade waykit')
+        print('Install or repair WayKit with:  python -m pip install --upgrade lectic')
         return 1
     except (OSError, ValueError) as exc:
         print('WayKit could not finish: ' + str(exc))

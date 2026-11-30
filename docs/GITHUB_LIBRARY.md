@@ -14,7 +14,7 @@ Restart an already-open assistant once after setup. The local WayKit connector t
 
 ## Setup for assistants
 
-Use a WayKit build that includes the `library` command. Interactive `waykit setup` offers local, create, and connect choices. The equivalent explicit commands are:
+Install the WayKit distribution with `python -m pip install --upgrade "lectic>=0.3.3"`. The installed command is `waykit`. Interactive `waykit setup` offers local, create, and connect choices. The equivalent explicit commands are:
 
 ```text
 python -m waykit.cli setup --create-library OWNER/waykit-library --collection "Collection A" --collection "Collection B"

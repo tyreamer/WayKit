@@ -17,7 +17,7 @@ import uuid
 import zipfile
 
 
-REPOSITORY = 'tyreamer/waykit'
+REPOSITORY = 'tyreamer/lectic'
 REF = 'main'
 SKILL_NAMES = {'waykit', 'lectic', 'expertise-compiler'}
 # Same clean payload as install_skill.py; installed receipts/backups live outside it.
