@@ -11,7 +11,7 @@ from ec import ROOT, VERSION, Invalid, digest, require, safe_child, validate_sch
 from home import storage_root
 from packs import inspect_pack, slug
 
-REGISTRY_DEFAULT_URL = 'https://raw.githubusercontent.com/tyreamer/waykit/main/registry/index.json'
+REGISTRY_DEFAULT_URL = 'https://raw.githubusercontent.com/tyreamer/lectic/main/registry/index.json'
 CACHE_TTL_SECONDS = 3600
 
 

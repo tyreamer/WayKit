@@ -22,6 +22,10 @@ LEGACY_ENV = 'LECTIC_HOME'
 
 
 def storage_root(project='.'):
+    base = local_home()
+    binding = base / '.github-library' / 'binding.json'
+    if binding.is_file() and not (binding.parent / 'local-only').exists():
+        return binding.parent / 'home'
     project = Path(project).resolve()
     explicit = os.environ.get(ENV) or os.environ.get(LEGACY_ENV)
     if explicit:
@@ -32,6 +36,15 @@ def storage_root(project='.'):
     # Only real storage counts; a scratch folder with the old name must not capture the home.
     if legacy.is_dir() and any((legacy / marker).exists() for marker in LEGACY_MARKERS):
         return legacy
+    return base
+
+
+def local_home():
+    explicit = os.environ.get(ENV) or os.environ.get(LEGACY_ENV)
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    # An old project library must never override the shared home. setup/centralize
+    # imports it additively, retaining the original and a recoverable archive.
     waykit_home = (Path.home() / DEFAULT_DIRNAME).resolve()
     lectic_home = (Path.home() / LEGACY_LECTIC_DIRNAME).resolve()
     if not waykit_home.exists() and lectic_home.exists():

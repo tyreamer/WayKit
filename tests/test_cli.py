@@ -198,7 +198,7 @@ class SetupTests(unittest.TestCase):
             code, out = self.run_cli('status')
         self.assertEqual(code, 1)
         self.assertIn('Python package `cryptography`', out)
-        self.assertTrue('python -m pip install --upgrade waykit' in out or 'python -m pip install --upgrade lectic' in out)
+        self.assertIn('python -m pip install --upgrade lectic', out)
 
 
 if __name__ == '__main__':

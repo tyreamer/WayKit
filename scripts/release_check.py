@@ -29,7 +29,7 @@ from starter import NAME, try_starter
 
 def check_release():
     report = {'version': VERSION, 'package_root': str(ROOT), 'checks': []}
-    for relative in ('SKILL.md', 'prompts/extract.md', 'schemas/pack.schema.json', 'docs/EXAMPLES.md',
+    for relative in ('SKILL.md', 'prompts/extract.md', 'schemas/pack.schema.json', 'docs/EXAMPLES.md', 'docs/GITHUB_LIBRARY.md', 'scripts/github_library.py',
                      'fixtures/demo_capabilities.json', 'registry/index.json', 'fixtures/packs/debugging-starter.lectic'):
         require((ROOT / relative).is_file(), 'Missing packaged resource: ' + relative)
     report['checks'].append('packaged resources present')

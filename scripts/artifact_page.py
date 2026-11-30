@@ -209,7 +209,7 @@ def render_page(info):
     out += ['<h2>Use it yourself</h2>',
             '<p>This page is a read-only summary. To let your own assistant apply this knowledge, '
             'ask the person who sent it for the packaged collection, then:</p>',
-            '<pre><code>pip install waykit\n'
+            '<pre><code>pip install lectic\n'
             'waykit setup\n'
             f'waykit install &quot;{e(info["pack_file"])}&quot;</code></pre>',
             '<p>After installing, open any connected assistant and say: '

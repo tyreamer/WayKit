@@ -96,7 +96,7 @@ waykit inspect registry:debugging-starter
 waykit install registry:debugging-starter --as distributed-systems --pin
 ```
 
-Browse the web marketplace at [tyreamer.github.io/waykit/registry.html](https://tyreamer.github.io/waykit/registry.html).
+Browse the web marketplace at [tyreamer.github.io/lectic/registry.html](https://tyreamer.github.io/lectic/registry.html).
 
 ### Publishing to the community registry
 
@@ -104,11 +104,11 @@ To submit your pack to the community marketplace:
 1. Ensure your signing identity is set: `waykit identity set "Your Name" --contact you@domain.com`
 2. Pack your collection: `waykit pack NAME --team`
 3. Generate the schema-compliant registry entry: `waykit publish NAME --download-url <recipient-get-url> --registry [--tags tag1,tag2]`
-4. Open a Pull Request adding the printed JSON block to `registry/index.json` in [tyreamer/waykit](https://github.com/tyreamer/waykit).
+4. Open a Pull Request adding the printed JSON block to `registry/index.json` in [tyreamer/lectic](https://github.com/tyreamer/lectic).
 
 ## Sharing
 
-The file goes wherever files go: a GitHub release, a gist, a bucket, a message. Recipients need WayKit (`pip install waykit` or `pip install lectic`); the pack's own README and INSTALL.md tell them so.
+The file goes wherever files go: a GitHub release, a gist, a bucket, a message. Recipients need WayKit (`python -m pip install lectic`); the pack's own README and INSTALL.md tell them so.
 
 Packs are content-addressed: the same knowledge over the same sources produces the same `pack_id`, so two people can tell they hold the same thing.
 

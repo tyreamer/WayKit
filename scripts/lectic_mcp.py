@@ -263,8 +263,17 @@ class Server:
         require(isinstance(args, dict), 'Tool arguments must be an object')
         try:
             from store import LocalStore
-            with LocalStore(storage_root(self.resolve_project(args.get('project')))).transaction('knowledge', reentrant=True):
+            from github_library import last_sync, sync
+            root = storage_root(self.resolve_project(args.get('project')))
+            with LocalStore(root).transaction('knowledge', reentrant=True):
+                before = last_sync(root) if tool_basename == 'home' else sync(root)
                 value = handler(**args)
+                if before and isinstance(value, dict):
+                    state = (before if tool_basename in ('home', 'context', 'library', 'explain', 'knowledge', 'verify')
+                             else sync(root))
+                    value['github_library'] = state
+                    if state['status'] in ('pending', 'conflict'):
+                        value['sync_notice'] = 'Using the local copy. GitHub sync ' + state['status'] + ': ' + state['detail']
             text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
             return {'content': [{'type': 'text', 'text': text}], 'isError': False}
         except (Invalid, ValueError, OSError, KeyError, TypeError) as exc:
@@ -765,15 +774,19 @@ class HttpHandler(BaseHTTPRequestHandler):
             is_url = re.fullmatch(r'https?://\S+', value) is not None
             collections = payload.get('collections') or ([payload['collection']] if payload.get('collection') else [])
             with self.server.lock:
-                result = self.server.mcp.tool_capture_save(url=value if is_url else '', text='' if is_url else value,
-                                                           note=str(payload.get('note') or ''), collections=[str(c) for c in collections],
-                                                           title=str(payload.get('title') or ''))
+                reply = self.server.mcp.call('waykit_capture_save', {
+                    'url': value if is_url else '', 'text': '' if is_url else value,
+                    'note': str(payload.get('note') or ''), 'collections': [str(c) for c in collections],
+                    'title': str(payload.get('title') or ''), 'process': False})
+                require(not reply['isError'], reply['content'][0]['text'])
+                result = json.loads(reply['content'][0]['text'])
         except (Invalid, ValueError, KeyError, OSError) as exc:
             return self.send(400, {'saved': False, 'error': str(exc)})
         return self.send(200, {'saved': True, 'new': result['new'], 'capture_id': result['capture_id'],
                                'collections': result['collections'], 'decision': result['decision'],
                                'question': result['question'], 'source': result['source'],
-                               'confirmation': result['confirmation'], 'note': result['note']})
+                               'confirmation': result['confirmation'], 'note': result['note'],
+                               **({'github_library': result['github_library']} if 'github_library' in result else {})})
 
 
 def serve_http(project='.', host='127.0.0.1', port=8787, token=None, allowed_origins=(), announce=print):

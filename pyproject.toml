@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "waykit"
-version = "0.3.2"
+name = "lectic"
+version = "0.3.3"
 description = "Turn the talks, courses and transcripts you trust into expertise your AI assistants can apply, with evidence, across Claude Code, Codex, ChatGPT, Claude and Gemini."
 keywords = ["mcp", "knowledge", "transcripts", "youtube", "claude-code", "codex", "chatgpt", "agent-skills", "evidence"]
 readme = "README.md"
@@ -21,8 +21,8 @@ classifiers = [
 youtube = ["yt-dlp"]
 
 [project.urls]
-Homepage = "https://github.com/tyreamer/waykit"
-Issues = "https://github.com/tyreamer/waykit/issues"
+Homepage = "https://github.com/tyreamer/lectic"
+Issues = "https://github.com/tyreamer/lectic/issues"
 
 [project.scripts]
 waykit = "waykit.cli:main"

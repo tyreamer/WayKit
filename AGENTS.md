@@ -10,17 +10,19 @@ Try in order and use the first that reports 3.10+: `python3`, `python`, `py -3`,
 <candidate> -c "import sys; print(sys.version)"
 ```
 
-**If installing later fails with `No matching distribution found for waykit` (or `lectic`), that is the wrong interpreter, not a missing package.** WayKit requires 3.10+; older ones are told there is no such release. Find a newer interpreter, or install one (`winget install Python.Python.3.12` on Windows, `brew install python@3.12` on macOS) with the person's approval, then continue.
+**If installing later fails with `No matching distribution found for lectic`, that is the wrong interpreter, not a missing package.** WayKit requires 3.10+; older ones are told there is no such release. Find a newer interpreter, or install one (`winget install Python.Python.3.12` on Windows, `brew install python@3.12` on macOS) with the person's approval, then continue.
 
 ## 2. Install
 
 ```
-<python> -m pip install --upgrade waykit
+<python> -m pip install --upgrade lectic
 ```
 
-Use `python -m pip`, not a bare `pip`, so it installs into the interpreter you just chose.
+WayKit is published on PyPI as `lectic`. The separate PyPI distribution named `waykit` is a GPS application. Use `python -m pip`, not a bare `pip`, so it installs into the interpreter you just chose.
 
 ## 3. Connect their assistants
+
+If the person wants a private GitHub library, use the create or connect flow in [docs/GITHUB_LIBRARY.md](docs/GITHUB_LIBRARY.md). Show the selected collections before the first upload. On a second machine use the existing private repository. Install the application as a package on both machines.
 
 ```
 <python> -m waykit.cli setup --yes

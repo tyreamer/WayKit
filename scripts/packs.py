@@ -48,7 +48,7 @@ def render_install_md(manifest, name, version, install_name, unit_count):
         '## Quick Install (WayKit CLI)',
         '',
         '```bash',
-        'pip install waykit',
+        'pip install lectic',
         f'waykit install <pack-file-or-url> --as {install_name} --pin',
         f'# or: lectic install <pack-file-or-url> --as {install_name} --pin',
         '```',
@@ -236,7 +236,7 @@ def render_readme(manifest, ir, files, maps, methods):
     lines = ['# ' + manifest['name'], '',
              f"A WayKit knowledge pack: {manifest['unit_count']} evidence-backed knowledge units compiled from "
              f"{len(manifest['sources'])} source{'s' if len(manifest['sources']) != 1 else ''}. Install it and every connected assistant can apply it.", '',
-             '```', 'pip install waykit', 'waykit install <this file or its link>', '# or: lectic install <this file or its link>', '```', '']
+             '```', 'pip install lectic', 'waykit install <this file or its link>', '# or: lectic install <this file or its link>', '```', '']
     for map_id in maps:
         record = files['maps/' + map_id + '.json']
         opportunities = {o['opportunity_id']: o for o in record['draft']['opportunities']}

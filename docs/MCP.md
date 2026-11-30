@@ -13,7 +13,7 @@ The intelligent context tools are `waykit_knowledge`, `waykit_explain`, `waykit_
 The short way:
 
 ```bash
-pip install waykit
+pip install lectic
 waykit setup
 ```
 
